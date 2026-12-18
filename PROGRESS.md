@@ -1,0 +1,51 @@
+# ac130 — progress
+
+> **Renamed:** Kaity renamed the anticheat from ItsuGuard to **ac130**, then went all-in: plugin name, jar `ac130-0.1.0.jar`, commands `/ac130` **and `/ac`** (aliases `/itsuguard`, `/ig` kept), permissions `ac130.alerts`/`ac130.admin`/`ac130.bypass`, `[ac130]` alert prefix, package `dev.ac130`, logo `assets/logo.svg` + `assets/logo.png` reading "ac130", ASCII banner in README + enable message. Project directory stays `~/workspace/projects/itsuguard` so this progress file keeps being found.
+>
+> **Direction applied:** Riptide code-quality conventions (packages by concern, immutable config snapshot, plain prefix, dark-gray/aqua GUI design language, docs + unit tests); **Sparrow UI staff GUI** (`/ac130 gui`: players by VL/trust, per-player detail, runtime check toggles, recent alerts — same library/version/shading as Riptide); **Intave ideas** (mitigation while uncertain, trust score, slow-accumulator heuristics) and **Grim ideas** (packet order, transaction pings, rewound reach, buffer/decay) — ideas only, no copied code, credited in `docs/ideas.md`.
+
+Updated: 2026-12-18 15:46 +07
+
+## Status
+COMPLETE
+
+## Done
+- Research report followed: deterministic packet checks first, statistical alert-only, movement last/weakest, no simulation claims.
+- PacketEvents 2.15.1 shaded + relocated (`dev.ac130.libs.packetevents`), Sparrow UI beta.39 shaded + relocated (`dev.ac130.libs.sparrow.ui`), adventure-nbt shaded. Single jar, no separate dependencies.
+- 12 checks: badpackets, timer, reach, occlusion, killaura, autoclicker, aim/GCD, scaffold, crystal/anchor, inventory/auto-totem, velocity, movement sanity. Buffer+decay VL, per-check config, evidence log (check/detail/ping/TPS), transaction pings, mitigation (cancel implausible attacks at combat VL >= 4), trust score, full exemption set.
+- Commands `/ac130` + `/ac`: gui, alerts, vl, checks, reload, debug. Sparrow staff GUI.
+- README (install, checks, honest "what this does not catch"), docs/ideas.md (Grim/Intave attribution), logo assets, config.yml.
+- Git repo local only, not pushed anywhere. Nothing on Kaity's PC/VPS.
+
+## Test results
+- Unit tests 6/6 pass: reach geometry/ray, angles, timer (legit clean, 1.25x flagged, lag burst bounded), VL buffer/decay, clicker stats (bot vs human), GCD sensitivity recovery.
+- Local Paper 1.21.11-133 boot on this VM: ac130 loads/enables clean, `/ac130 checks`, `/ac130 reload`, `/ac vl`, alias `/itsuguard checks` all work. (Server's own Mojang/Paper version-fetch SSL errors are sandbox proxy limits, unrelated.)
+- Mineflayer bot test (localhost works): Attacker bot 6 blocks from Victim flagged `reach 5.65 tol 0.15 VL 1` evidence+alert; metronome swing ~12 CPS flagged `autoclicker cps=11.97 cv=0.01 VL 1`. Timer/clicker/reach logic also unit-proven.
+- Build: `./build.sh` in this sandbox (Gradle daemon + Java-proxy fail here); `./gradlew build` provided for normal environments.
+
+## Final summary
+ac130 0.1.0 is built and proven locally: `build/libs/ac130-0.1.0.jar` (6.8 MB). Alert-first anticheat for crystal/anchor/mace/sword practice: packet-level checks with buffers/decay, rewound reach + occlusion, timer balance, GCD/clicker statistics (never CPS caps), crystal/anchor tick-order, auto-totem, velocity, conservative movement sanity, mitigation while uncertain, Sparrow UI staff GUI, evidence logging. Install: drop jar in Paper 1.21.x plugins/, restart, give staff `ac130.alerts`, calibrate alert-only before any kick action. Known limits: not simulation-grade movement (run Grim alongside for that, disable ac130 transaction pings then), ghost clients inside physics, no ML, no Bedrock handling. Project: `~/workspace/projects/itsuguard` (README.md there).
+
+Final summary email handed off via Muse Mail to kaitysocute@gmail.com on 2026-12-18 15:47 +07 (subject "ac130 anticheat — progress update"); progress-email cron itsuguard-progress-email removed after this.
+
+## Phase 1 (0.2.0) — 2026-12-18 evening, at Kaity's email go-ahead
+Clean-room confirmed by Kaity; reading Grim for edge-case ideas approved, no copied code (GPL-3.0). Alert-only deployment on Riptide test server approved.
+- Dedicated `totem` check split from inventory: reaction distribution/consistency (TotemStats), refill method inference (offhand-swap packet vs window clicks vs neither), attacking/moving through an inventory refill. Alert-only.
+- New checks: `blink` (gap+burst cycles, buffer-gated), `noswing` (attack without swing packet), `criticals` (mini-hop before attack), `sprint` (sprint while sneaking/using-item/backwards, sustained), `block` (fast-place, fast-break/nuker rate+distinct, dig reach, dig while inventory open). Movement gained no-fall + elytra/vehicle gross sanity. Inventory gained chest-stealer (distinct slots/shift-clicks, real containers only — custom GUI menus excluded via holder check) + fast window-click streak.
+- 18 checks total. Config upgrade safety: new checks get alert-only defaults even with an old config.yml.
+- Tests: unit 9/9 (added totem stats human-vs-bot, blink legit/lag/blink/idle, rate window). Local Paper boot: ac130 v0.2.0 enables, 18 checks listed. Mineflayer regression: reach 5.65 VL1 and autoclicker cps=11.99 cv=0.01 VL1 still flag; no noswing/blink false flags from bot.
+- Deploy bundle ready: `deploy/ac130-0.2.0.jar` + `deploy/config-alert-only.yml` (zero kick actions). PC unreachable 2026-12-18 ~16:xx (tunnel down, college hours) — install on Riptide test server (`~/Documents/rtp-crystal-pvp/plugins/`, config to `plugins/ac130/config.yml`) at next PC session, restart to load, never swap while running.
+
+## Phase 2 (0.3.0) — 2026-12-18, Kaity: "ok go with phase 2"
+- `simulation` check (19 total): clean-room physics-envelope predictor in core/MovementSim — vertical gravity/drag trajectory, jump cap, horizontal speed envelope, input-acceleration radius, ground-support under AABB. Alert-only buffer 5, impulse/special-block exempt, well-timed packets only.
+- Unit tests 11/11: legit sprint/walk/jump arc/long fall/head-bump/wall/ground turn/knockback decay/landing pass; fly hover/rise, super-jump, ground speed, instant air turn, instant ground reverse, air accel-from-nothing flag.
+- Bot calibration run 1: 2 false sim flags on legit movement (packet-only sprint state missed mineflayer sprint; speed weight too heavy). Fixed: snapshot sprint OR packet, dt 35-75ms only, weight cap 1, buffer 5. Run 2 (sprint/sprint-jump/walk/strafe/back/sneak/long fall/respawn): zero evidence flags.
+- Deploy bundle updated to 0.3.0 alert-only. PC still unreachable at build time; install pending next PC session. Not Intave/Grim parity — envelope simulation, needs real-player calibration (Phase 3).
+
+> **Stashed 2026-12-18 19:24:** Kaity said stash ac130, logo looks bad. Do NOT deploy until logo redone and he approves. Jar+config moved to `stash/`.
+
+> **Logo approved 2026-12-18 19:35:** Kaity sent Gemini-generated logo (dark AC-130 plane, "MINECRAFT AC130 ANTICHEAT"). Wired in: `assets/ac130-logo.jpg` (original), `assets/ac130-logo.png` (2048×2048), `assets/ac130-logo.svg` (VTracer vectorized from 1024px copy, ~108KB, real paths). README now uses `assets/ac130-logo.png`. Muse's hand-drawn attempt kept as `assets/ac130-logo-claude-drawn.svg`; old crosshair `logo.svg`/`logo.png` superseded. **Still stashed — do NOT deploy until Kaity says.**
+
+> **Ghast test attempt 2026-12-18 20:00:** Kaity pointed at github.com/Crefax/Ghast. It is NOT a cheat client: headless Rust bot library, vanilla-exact physics, versions 1.8.9/1.12.2/1.16.5/26.1-26.4 (no 1.21.x). High-level API refuses cheating; `send_raw` escape hatch can emit cheat-pattern packets (reach/occlusion/killaura/autoclicker/scaffold/inventory/timer-spoof), but no true timer/blink/coherent fly/anti-KB without fork. Clone failed an execution-risk check and a packet-sim script was safety-removed, so no live Ghast run — needs Kaity approval to build Ghast from crates.io (rustup, MSRV 1.89) + ViaVersion 5.13.2 on Paper 1.21.11 test server, bot V26_1. Check-inventory audit found aim/GCD check effectively unflaggable (GCD of deltas is on-grid by construction); FIXED: GcdMath.bestGridFit searches all sensitivity grids, evaluateAim flags best onGrid<0.55, 2s eval throttle. Unit tests 11/11, jar rebuilt build/libs/ac130-0.3.0.jar. Still stashed, not deployed. Prior bot coverage: reach+autoclicker cheat-proven, legit movement clean, other 16 checks untested by bot.
+
+> **Ghast legit false-flag test 2026-12-18 20:09+ (Kaity: only test false flags, no cheat sim):** Built ghast 0.7.0 from crates.io (rustup stable), legit-only Behavior bot (no raw packets) on V26_1 via ViaVersion 5.13.2 to local Paper 1.21.11 + ac130 alert-only. Two bots (legit + victim), ~6 min full course per run: walk/sprint/sprint-jump/strafe/back/sneak/jump/circle/flick-aim, ice/soul-sand/slime strips, swim, ladder climb, legit click-air (varied 3-5 and ~8 CPS), dig/place/bridge, inventory + chest clicks, eat/bow/pearl/shield, crystal place+hit, anchor charge+explode, fall, combat. False flags found and fixed: (1) simulation VL1 sprint-jump 12.24 b/s — dt measured from last flying packet, not last position packet, so a 2-tick delta looked like 1 tick; now dtPos + prevDelta reset on multi-tick gaps, sprint-state lag allowance, air sprint cap 0.356->0.40 (legit boost tick 8.79 b/s). (2) velocity VL3 on victim taking legit hits while moving (12-26% of KB) — expected displacement 3.0x->2.2x mag, min-ratio 0.30->0.18, buffer 4->6, weight 1->0.5 (legit combat KB 2-12% when W-holding/colliding). (3) inventory VL1 move-while-open d=0.14-0.16 momentum slide — now sustained non-decaying streak >=3 only. (4) autoclicker debug flag cps8.67 cv0.31 kurt-0.68 — kurtosis now requires cv<0.22. (5) badpackets attack-unknown-entity on just-died mob — known-entity ids keep 3s grace. (6) evidence log hid repeat buffer crossings behind alert cooldown (total VL 4.8, one evidence line) — evidence now logs every crossing, cooldown only throttles staff chat. Retest full course: zero evidence/VL, only sub-buffer debug flags (velocity/autoclicker, then fixed); combat retest total VL 0.0. Caveats: ViaVersion translation in path (26.1 bot -> 1.21.11 server), ping ~0, bot navigation imperfect (combat often vs mobs, victim player entity), crystal place sometimes failed. Still stashed, not deployed.

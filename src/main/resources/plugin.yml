@@ -1,0 +1,22 @@
+name: ac130
+version: '${version}'
+main: dev.ac130.Ac130Plugin
+api-version: '1.21'
+author: Itsumiz
+description: Alert-first anticheat for modern crystal/anchor/mace/sword PvP.
+load: POSTWORLD
+commands:
+  ac130:
+    description: ac130 administration
+    usage: /ac130 <alerts|vl|checks|reload|debug>
+    aliases: [ac, itsuguard, ig]
+permissions:
+  ac130.alerts:
+    description: Receive ac130 alerts
+    default: op
+  ac130.admin:
+    description: Administer ac130
+    default: op
+  ac130.bypass:
+    description: Bypass ac130 checks
+    default: false
