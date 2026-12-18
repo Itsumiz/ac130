@@ -1,4 +1,4 @@
-![ac130](assets/ac130-logo.png)
+![ac130](assets/ac130-logo.svg)
 
 ```text
             __ ____   ___
