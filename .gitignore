@@ -1,0 +1,7 @@
+build/
+test-server/
+.gradle/
+*.log
+*.jar
+stash/
+__pycache__/
