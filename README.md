@@ -1,11 +1,14 @@
-![ac130](assets/ac130-logo.svg)
+![ac130](assets/ac130-logo.png)
 
+```text
+            __ ____   ___
+           /_ |___ \ / _ \
+   __ _  ___| | __) | | | |
+  / _` |/ __| ||__ <| | | |
+ | (_| | (__| |___) | |_| |
+  \__,_|\___|_|____/ \___/
 ```
-  __ _  ___  _ ____/ __ \   ac130
- / _` |/ __|| |___ \| / /   alert-first packet anticheat
-| (_| | (__ | |___) | |_|   crystal / anchor / mace / sword
- \__,_|\___||_|____/ \___/  Paper 1.21.x, Java 21
-```
+alert-first packet anticheat — crystal / anchor / mace / sword · Paper 1.21.x, Java 21
 
 **ac130** is an alert-first anticheat for modern (1.20+/1.21.x) Paper PvP
 practice servers. Packet-level detection via PacketEvents (shaded and
