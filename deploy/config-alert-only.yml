@@ -1,0 +1,66 @@
+# ac130 — alert-first anticheat for modern crystal/anchor/mace/sword PvP.
+# Run alert-only first and calibrate on YOUR population before any kick action.
+# Statistical checks (autoclicker, aim/gcd, crystal, inventory, totem, blink) default to
+# alert and should stay that way; they are evidence for staff, not proof.
+
+settings:
+  # Send vanilla Ping packets to measure true RTT + acknowledgement order.
+  # Disable if another anticheat already owns transactions/pings.
+  transaction-pings: true
+  ping-interval-ticks: 20
+  alert-cooldown-ms: 5000
+  evidence-log: true          # log every buffer-crossing flag with details
+  max-compensated-ping-ms: 500  # rewind cap; beyond this reach tolerance stops growing
+  join-grace-ms: 3000
+  teleport-grace-ms: 1500
+  # Suppress statistical checks when TPS is below this (deterministic checks keep running).
+  statistical-min-tps: 18.5
+
+# Per check: enabled, buffer (flags needed before VL/alert), decay-per-sec,
+# alert-vl (VL at which staff are alerted), punish-vl + action (none|kick).
+# action: none = alert only. Kick message is generic on purpose.
+checks:
+  badpackets:   { enabled: true,  buffer: 2, decay-per-sec: 0.10, alert-vl: 1, punish-vl: 8,  action: none }
+  timer:        { enabled: true,  buffer: 3, decay-per-sec: 0.20, alert-vl: 1, punish-vl: 10, action: none }
+  reach:        { enabled: true,  buffer: 3, decay-per-sec: 0.15, alert-vl: 1, punish-vl: 8,  action: none }
+  occlusion:    { enabled: true,  buffer: 2, decay-per-sec: 0.10, alert-vl: 1, punish-vl: 6,  action: none }
+  killaura:     { enabled: true,  buffer: 4, decay-per-sec: 0.20, alert-vl: 1, punish-vl: 10, action: none }
+  autoclicker:  { enabled: true,  buffer: 3, decay-per-sec: 0.05, alert-vl: 1, punish-vl: 999, action: none }
+  aim:          { enabled: true,  buffer: 3, decay-per-sec: 0.05, alert-vl: 1, punish-vl: 999, action: none }
+  scaffold:     { enabled: true,  buffer: 4, decay-per-sec: 0.25, alert-vl: 1, punish-vl: 12, action: none }
+  crystal:      { enabled: true,  buffer: 4, decay-per-sec: 0.10, alert-vl: 1, punish-vl: 999, action: none }
+  inventory:    { enabled: true,  buffer: 3, decay-per-sec: 0.10, alert-vl: 1, punish-vl: 999, action: none }
+  velocity:     { enabled: true,  buffer: 6, decay-per-sec: 0.15, alert-vl: 1, punish-vl: 12, action: none }
+  movement:     { enabled: true,  buffer: 5, decay-per-sec: 0.30, alert-vl: 1, punish-vl: 15, action: none }
+  totem:        { enabled: true,  buffer: 3, decay-per-sec: 0.05, alert-vl: 1, punish-vl: 999, action: none }
+  blink:        { enabled: true,  buffer: 3, decay-per-sec: 0.10, alert-vl: 1, punish-vl: 999, action: none }
+  noswing:      { enabled: true,  buffer: 3, decay-per-sec: 0.15, alert-vl: 1, punish-vl: 10, action: none }
+  criticals:    { enabled: true,  buffer: 3, decay-per-sec: 0.15, alert-vl: 1, punish-vl: 10, action: none }
+  sprint:       { enabled: true,  buffer: 3, decay-per-sec: 0.20, alert-vl: 1, punish-vl: 12, action: none }
+  block:        { enabled: true,  buffer: 3, decay-per-sec: 0.20, alert-vl: 1, punish-vl: 12, action: none }
+  simulation:   { enabled: true,  buffer: 5, decay-per-sec: 0.20, alert-vl: 1, punish-vl: 999, action: none }
+
+thresholds:
+  reach-max: 3.0              # vanilla survival entity reach, eye -> hitbox
+  reach-tolerance: 0.15       # + ping-scaled extra, capped by max-compensated-ping-ms
+  killaura-angle-deg: 78      # attack target this far off crosshair
+  timer-cap-ms: 120           # balance headroom before timer flags (lag bursts)
+  clicker-min-samples: 50
+  clicker-min-cps: 8
+  clicker-max-cv: 0.12        # below = metronome-like
+  clicker-max-kurtosis: -0.6  # below = bounded uniform band
+  scaffold-angle-deg: 82
+  velocity-min-ratio: 0.18    # took less than this fraction of expected KB
+  movement-speed-margin: 1.35 # multiplier over state speed cap (conservative)
+  movement-setback: false     # teleport back on gross movement flag (off default)
+  # Intave-style mitigation while uncertain: once reach/occlusion/killaura VL
+  # reaches this, further implausible attacks are cancelled (not punished).
+  mitigate-enabled: true
+  mitigate-vl: 4
+  # Phase 1 coverage thresholds.
+  blink-min-gap-ms: 400          # flying-packet silence before a burst counts as a blink cycle
+  place-rate-per-sec: 14         # sustained block placements/s (crystal entity place excluded)
+  break-rate-per-sec: 7          # sustained finished digs/s before fast-break/nuker flags
+  chest-steal-slots-per-sec: 9   # distinct real-container slots clicked/s
+  totem-unknown-method-max-ms: 250 # refill faster than this with no swap/click packets is suspicious
+  sim-margin: 1.12               # simulation speed-envelope margin over vanilla caps (calibrate alert-only)

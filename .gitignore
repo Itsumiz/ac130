@@ -2,6 +2,7 @@ build/
 test-server/
 .gradle/
 *.log
-*.jar
+deploy/*.jar
 stash/
+*.jar
 __pycache__/
